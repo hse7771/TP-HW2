@@ -81,3 +81,49 @@ class Recipe:
 
         ingredients = "\n".join(f"- {ingredient}" for ingredient in self.ingredients)
         return f"{self.title}\n{ingredients}"
+
+
+class ShoppingList:
+    def __init__(self) -> None:
+        self._items: list[tuple[Ingredient, str]] = []
+
+    def add_recipe(self, recipe: Recipe, portions: float) -> None:
+        if not Recipe.is_valid_ratio(portions):
+            raise ValueError("Количество порций должно быть положительным")
+
+        scaled_recipe = recipe.scale(portions)
+        for ingredient in scaled_recipe.ingredients:
+            self._items.append((ingredient, recipe.title))
+
+    def remove_recipe(self, title: str) -> None:
+        self._items = [
+            (ingredient, recipe_title)
+            for ingredient, recipe_title in self._items
+            if recipe_title != title
+        ]
+
+    def get_list(self) -> list[Ingredient]:
+        totals: dict[tuple[str, str], float] = {}
+
+        for ingredient, _ in self._items:
+            key = (ingredient.name, ingredient.unit)
+            totals[key] = totals.get(key, 0.0) + ingredient.quantity
+
+        shopping_items = [
+            Ingredient(name, quantity, unit) for (name, unit), quantity in totals.items()
+        ]
+
+        return sorted(shopping_items, key=lambda ingredient: ingredient.name)
+
+    def __add__(self, other: "ShoppingList") -> "ShoppingList":
+        if not isinstance(other, ShoppingList):
+            return NotImplemented
+
+        result = ShoppingList()
+        for ingredient, recipe_title in self._items + other._items:
+            ingredient_copy = Ingredient(
+                ingredient.name, ingredient.quantity, ingredient.unit
+            )
+            result._items.append((ingredient_copy, recipe_title))
+
+        return result
